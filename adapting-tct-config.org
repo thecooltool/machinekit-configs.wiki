@@ -27,7 +27,7 @@
     DB25 pins on the SandyBox parallel port cape match the pins of the
     BeagleBone.
 
-    [[./25_Pin_D-sub_pinout_BBB.png]]
+    [[./images/25_Pin_D-sub_pinout_BBB.png]]
 
     The DB25 pins of the SandyBox are connected to the BeagleBone
     using [[http://www.nxp.com/documents/data_sheet/GTL2003.pdf][bidirectional buffer drivers GTL2003]]. These drivers allow
