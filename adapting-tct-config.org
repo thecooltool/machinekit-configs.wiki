@@ -1,0 +1,102 @@
+* How to modify a SandyBox Machinekit configuration for your needs
+  This guide should help you modifying the TheCoolTool SandyBox
+  Machinekit configurations for the use with other machines or
+  additional custom tools. In this guide we will use the UNI-FRAES-4
+  configuration as an example.
+
+  Before editing the SandyBox configurations make sure to copy the
+  machinekit-configs folder to a different place on the SandyBox. If
+  the modified configuration is left in the default place it will be
+  wipe by the next SandyBox online update.
+
+** Configuring the pins
+   Before configuring the pins of the SandyBox it is important to
+   understand how the pin configuration works.
+
+   In order to change the pin configuration of a Machinekit
+   configuration following steps have to be taken:
+   - Deciding which pins to use
+   - Editing the [[https://github.com/thecooltool/machinekit-configs/blob/master/paralell_cape2.bbio][BeagleBone Universal IO file]]
+   - Editing the [[https://github.com/thecooltool/machinekit-configs/blob/master/base_bbb.hal#53][HAL BB GPIO driver pin configuration]]
+   - Editing the [[https://github.com/thecooltool/machinekit-configs/blob/master/pinconfig_bbb_standard.hal][HAL driver and GPIO pin configuration]]
+
+*** Deciding which pins to use
+    First you have to decide which pins of the BeagleBone you want to
+    use. Usually you will have a given DB25 configuration that you
+    need to match. In the following picture it can been seen how the
+    DB25 pins on the SandyBox parallel port cape match the pins of the
+    BeagleBone.
+
+    [[./25_Pin_D-sub_pinout_BBB.png]]
+
+    The DB25 pins of the SandyBox are connected to the BeagleBone
+    using [[http://www.nxp.com/documents/data_sheet/GTL2003.pdf][bidirectional buffer drivers GTL2003]]. These drivers allow
+    connecting 5V signal levels to the DB25 and work as input as well
+    as outputs. All DB25 pins (except ground pins) can either be used
+    an input or as output. It also possible to use other features of
+    the BeagleBone such as I2C over the DB25 connector (used for the
+    UNI-PRINT-3D). To see which function each BeagleBone pin has take
+    a look at at a [[https://github.com/cdsteinkuehler/beaglebone-black-pinmux][pinmux table]] or use the [[https://github.com/strahlex/BBIOConfig][BBIOConfig]] tool.
+
+*** BeagleBone Universal IO
+    For the pin configuration of the parallel board cape inside the
+    SandyBox the so called [[https://github.com/cdsteinkuehler/beaglebone-universal-io][BeagleBone Universal IO]] is used. Using this
+    method it easy to configure the pins without any Linux device tree
+    overlay knowledge. Basically changing the pin configuration (.bbio
+    file) boils down to editing a few lines of text in the text editor
+    of your choice or using the graphical [[https://github.com/strahlex/BBIOConfig][BBIOConfig]] tool.
+
+    The recommended way to edit the bbio files is to use the BBIOConfig
+    tool. You can download precompiled binaries for various operating
+    systems on [[https://github.com/strahlex/BBIOConfig/releases][GitHub]]. See the [[https://github.com/strahlex/BBIOConfig/wiki/User-Manual][BBIOConfig user manual]] for a description
+    of how the edit the pins.
+
+    If you decide to use a text editor instead please make sure to take
+    a look at the description of the BeagleBone Universial IO
+    config-pin tool.
+
+    Which =.bbio= files is used by which configuration can be
+    determined by taking a look at the [[https://github.com/thecooltool/machinekit-configs/blob/master/run.py][run.py]] file. A good start is to
+    modify an existing .bbio file.
+
+*** Editing the [[https://github.com/thecooltool/machinekit-configs/blob/master/base_bbb.hal#53][HAL BB GPIO driver pin configuration]]
+    The HAL BB GPIO driver is loaded with the following line
+#+BEGIN_EXAMPLE
+loadrt hal_bb_gpio output_pins=826,827,923,926,930 input_pins=807,810,814,817,818,819,912,914,915,916,917,918,924,941
+#+END_EXAMPLE
+
+    =output_pins= specifies all pins configured to work as output GPIO
+    pins
+
+    =input_pins= specifies all pins configured to work as input GPIO
+    pins
+
+    Note that no PRU pins are configured in this step. PRU pins
+    include functions such as stepgen or pwmgen.
+#+BEGIN_EXAMPLE
+loadrt [PRUCONF](DRIVER) prucode=$(HAL_RTMOD_DIR)/[PRUCONF](PRUBIN) [PRUCONF](CONFIG) halname=hpg
+#+END_EXAMPLE
+    If you want to change the number of available stepgens and pwmgens
+    you need to edit the =[PRUCONF](CONFIG)= INI parameter.
+
+*** Editing the [[https://github.com/thecooltool/machinekit-configs/blob/master/pinconfig_bbb_standard.hal][HAL driver and GPIO pin configuration]]
+Take a look the following lines:
+#+BEGIN_EXAMPLE
+net XMin            <= bb_gpio.p9.in-14
+setp                   bb_gpio.p9.in-14.invert TRUE
+net Axes_Enable     => bb_gpio.p9.out-30
+setp                   bb_gpio.p9.out-30.invert TRUE
+#+END_EXAMPLE
+The first two lines describe how to use BB GPIO input pins. The last
+two lines describe how to use BB GPIO output pins. The =.invert= HAL pin
+of each GPIO pin inverts the HAL value or output value of the
+according pin. Make sure to connect the pins to the correct signals.
+
+The following few lines describe how to set the pin numbers for the PRU
+generic driver. Make sure they match you pin configuration.
+#+BEGIN_EXAMPLE
+#sets CDir       P8.08
+setp hpg.stepgen.05.dirpin 808
+#sets Spindle    P8.13
+setp hpg.pwmgen.00.out.00.pin 813
+#+END_EXAMPLE
