@@ -90,13 +90,14 @@ setp                   bb_gpio.p9.out-30.invert TRUE
 The first two lines describe how to use BB GPIO input pins. The last
 two lines describe how to use BB GPIO output pins. The =.invert= HAL pin
 of each GPIO pin inverts the HAL value or output value of the
-according pin. Make sure to connect the pins to the correct signals.
+according pin. If =invert= is set to =FALSE= the pin/output value will
+not be inverted (default). Make sure to connect the pins to the correct signals.
 
 The following few lines describe how to set the pin numbers for the PRU
 generic driver. Make sure they match you pin configuration.
 #+BEGIN_EXAMPLE
-#sets CDir       P8.08
-setp hpg.stepgen.05.dirpin 808
+#sets XStep      P8.12
+setp hpg.stepgen.00.steppin 812
 #sets Spindle    P8.13
 setp hpg.pwmgen.00.out.00.pin 813
 #+END_EXAMPLE
